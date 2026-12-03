@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #5469: cut rows built in writer actors</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;--text:#e6edf3;--dim:#8b949e;
+  --accent:#58a6ff;--green:#3fb950;--orange:#d29922;--red:#f85149}
+:root[data-theme="light"]{--bg:#ffffff;--surface:#f6f8fa;--surface2:#eaeef2;--border:#d0d7de;--text:#1f2328;
+  --dim:#59636e;--accent:#0969da;--green:#1a7f37;--orange:#9a6700;--red:#cf222e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 16px 70px}
+h1{font-size:22px;margin:0 0 8px;line-height:1.3}
+h2{font-size:18px;margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code{background:var(--surface2);padding:1.5px 5px;border-radius:5px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.sub{color:var(--dim);font-size:13.5px;margin:0 0 16px}
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:200;background:var(--surface);
+  border:1px solid var(--border);color:var(--text);border-radius:20px;padding:6px 12px;
+  font:13px/1 ui-monospace,Menlo,monospace;cursor:pointer}
+.status{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:2px 16px 10px;margin:0 0 16px}
+.status dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:12px 0 0}
+.status dt{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;padding-top:2px}
+.status dd{margin:0;font-size:14px}
+.verdict{font-weight:700}
+.verdict.open{color:var(--orange)}
+.bg{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 14px;font-size:14px;margin:0 0 14px}
+.fast{border-left:4px solid var(--green);background:var(--surface);padding:8px 14px;margin:0 0 16px;font-size:14px}
+.fast table{font-size:13px;margin:6px 0 2px}
+.hl{border-left:3px solid var(--accent);background:var(--surface);padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0}
+svg{max-width:100%;height:auto;display:block;margin:14px 0}
+svg .t{fill:var(--text);font:12px -apple-system,sans-serif}
+svg .tb{fill:var(--text);font:bold 12.5px -apple-system,sans-serif}
+svg .m{fill:var(--text);font:11px ui-monospace,Menlo,monospace}
+svg .d{fill:var(--dim);font:11px -apple-system,sans-serif}
+svg .ok{fill:var(--green);font:bold 11px ui-monospace,Menlo,monospace}
+svg .wn{fill:var(--orange);font:bold 11px -apple-system,sans-serif}
+svg .proc{fill:none;stroke:var(--dim);stroke-dasharray:6 4}
+svg .procn{fill:none;stroke:var(--green);stroke-dasharray:6 4;stroke-width:1.4}
+svg .box{fill:var(--surface);stroke:var(--border)}
+svg .new{fill:var(--surface);stroke:var(--green);stroke-width:1.6}
+svg .heavy{fill:var(--orange);fill-opacity:.14;stroke:var(--orange);stroke-width:1.4}
+svg .gym{fill:var(--surface2);stroke:var(--accent)}
+svg .tq{fill:var(--surface2);stroke:var(--orange)}
+svg .arr{stroke:var(--text);stroke-width:1.3;fill:none}
+svg .arrg{stroke:var(--green);stroke-width:1.6;fill:none}
+svg .arrd{stroke:var(--dim);stroke-width:1.1;fill:none;stroke-dasharray:3 3}
+svg .sep{stroke:var(--border)}
+svg a text{text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface)}
+.tip{border-bottom:1px dotted var(--dim);cursor:help;position:relative;outline:none}
+.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:0;top:1.7em;z-index:60;
+  width:max-content;max-width:min(340px,80vw);white-space:normal;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border);border-radius:6px;padding:7px 10px;font:13px/1.45 -apple-system,sans-serif;
+  font-weight:400;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.cref{margin:6px 0 0;font-size:13px}
+.cref a{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);
+  font:12.5px ui-monospace,Menlo,monospace;margin:2px 4px 2px 0}
+.cref a:hover{background:var(--surface2);text-decoration:none}
+.pc{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 4px}
+.pc .add{color:var(--green);font-weight:600}
+.pc .del{color:var(--red);text-decoration:line-through}
+.pc .cm{color:var(--dim)}
+.pc .who{color:var(--orange)}
+.pc a{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.pclbl{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
+.pcref{font-size:12.5px;color:var(--dim);margin:2px 0 10px}
+</style>
+<script>(function(){try{if(localStorage.getItem('gh-pages-theme')==='light')
+  document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+</head>
+<body>
+<button id="theme-toggle" aria-label="Toggle light/dark theme">🌙 dark</button>
+<script>(function(){var r=document.documentElement,K='gh-pages-theme';
+  function lbl(){var b=document.getElementById('theme-toggle');if(b)b.textContent=r.getAttribute('data-theme')==='light'?'☀ light':'🌙 dark';}
+  function wire(){var b=document.getElementById('theme-toggle');if(!b)return;
+    b.onclick=function(){if(r.getAttribute('data-theme')==='light'){r.removeAttribute('data-theme');try{localStorage.setItem(K,'dark')}catch(e){}}
+      else{r.setAttribute('data-theme','light');try{localStorage.setItem(K,'light')}catch(e){}}lbl();};lbl();}
+  document.readyState!=='loading'?wire():document.addEventListener('DOMContentLoaded',wire);})();</script>
+<div class="wrap">
+
+<h1>Where a checkpoint cut's rows get built: in the engine, or in K writer actors next to it</h1>
+<p class="sub"><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469">PR #5469</a> · follows <a href="https://github.com/NVIDIA-NeMo/RL/pull/5267">#5267</a> (<a href="https://terrykong.github.io/gh-pages-poc/terryk/pr-5267-many-frontends-cut.html">its explainer</a>) · permalinks pinned to head <code>27cd87fc</code> and base <code>dfe2dcd7</code></p>
+
+<div class="status">
+<dl>
+  <dt>Before</dt>
+  <dd>At a cut, the vLLM engine process built every saved row's Gym records itself, on one thread, under the same Python lock that streams tokens. One CPU writer actor only did the final store write.</dd>
+  <dt>This PR</dt>
+  <dd>The engine only freezes each call and hands over its raw tokens. <code>rollout_recovery.prefix_writers</code> writer actors (default 1) build, encode and store the rows, splitting each write by row size.</dd>
+  <dt>Status</dt>
+  <dd><span class="verdict open">Speed-up, under review.</span> Rows, digests and restores come out the same. The review asks for 3 test gaps closed, the real CPU count in the startup error, and docs that say the count is per HTTP frontend (links at the end).</dd>
+</dl>
+</div>
+
+<div class="bg"><b>Background.</b> During an RL checkpoint, Gym asks each vLLM worker to save the tokens generated so far for every call still running: a <span class="tip" tabindex="0" data-tip="Gym sends the list of running calls. The worker freezes each one, saves its tokens to TQ as one row, and answers with one ack per call: saved (here are its keys and digest) or failed (regenerate it).">generation-prefix cut</span>. Each saved call becomes one <span class="tip" tabindex="0" data-tip="TransferQueue: the shared store the trainer and rollout workers read and write rows in.">TQ</span> row. Building that row means making Gym's <span class="tip" tabindex="0" data-tip="Gym's record of a call's tokens: the new tokens since the last save, plus a hash (digest) over the whole prefix, which a restore checks against.">records</span>, which is plain Python and grows with the call's whole prompt plus generated tokens. Dotted words have a short explanation: hover or tap them.</div>
+
+<div class="fast"><b>Why it should be faster.</b> The slow part, building Gym's records, leaves the engine process and runs in K actors at once. Per call (16k prompt tokens, 4k generated), the PR measures: build records 4.8 ms (3.3 ms of it only to get the digest), encode 0.13 ms, and a new cost, sending the inputs to the actor, 0.7 ms. What does not change: freezing, sealing, the TQ write itself, and Gym's own checkpoint pause. <b>When it is slower:</b> at K = 1 one actor builds every row in turn, plus the hop, so small cuts get slower (median 0.388 s → 0.505 s); it pays off from K = 2 or on big cuts:
+<table>
+<tr><th>Benchmark (from the PR, one run each)</th><th>Before</th><th>K = 1</th><th>K = 2</th><th>K = 4</th></tr>
+<tr><td>Long prompts, median cut, H100</td><td>0.388 s</td><td>0.505 s</td><td>0.284 s</td><td>0.181 s</td></tr>
+<tr><td>Large MoE cuts, Dynamo, 2nd cut</td><td>47.61 s</td><td>15.85 s</td><td>—</td><td>8.16 s</td></tr>
+</table>
+More writers is not always better: with 4 native frontends, K = 4 nearly doubled the first cut (7.15 s → 13.71 s).</div>
+
+<h2>The same 3 calls, before and after</h2>
+<p>Gym cuts 3 running calls. Their size (prompt plus generated tokens) is <b>c1 = 40</b>, <b>c2 = 25</b>, <b>c3 = 20</b>. On the right, <code>prefix_writers = 2</code>.</p>
+
+<svg viewBox="0 0 960 610" role="img" aria-label="Cut rows built in the engine before, in two writer actors after">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--text)"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--green)"/></marker></defs>
+  <text x="12" y="17" class="d">legend:</text>
+  <rect x="58" y="8" width="14" height="10" class="new"/><text x="78" y="17" class="d">new in this PR</text>
+  <rect x="176" y="8" width="14" height="10" class="heavy"/><text x="196" y="17" class="d">builds Gym's records (the slow part)</text>
+  <line x1="430" y1="13" x2="456" y2="13" class="proc"/><text x="462" y="17" class="d">one OS process</text>
+  <line x1="410" y1="30" x2="410" y2="600" class="sep"/>
+
+  <!-- LEFT: before -->
+  <text x="12" y="48" class="tb">Before (main)</text>
+  <rect x="12" y="58" width="386" height="36" rx="6" class="gym"/>
+  <text x="22" y="81" class="m">Gym: cut [c1, c2, c3]</text>
+  <line x1="200" y1="94" x2="200" y2="120" class="arr" marker-end="url(#ah)"/>
+  <rect x="12" y="110" width="386" height="300" rx="8" class="proc"/>
+  <text x="22" y="126" class="d">vLLM engine process (Ray actor, GPU) — also streams tokens</text>
+  <rect x="24" y="136" width="362" height="98" rx="6" class="heavy"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/models/generation/prefix_recovery/recovery.py#L696"><text x="34" y="154" class="t">① cut thread: freeze + build records</text></a>
+  <text x="34" y="174" class="m">c1 → record(40 tok) + digest</text>
+  <text x="34" y="190" class="m">c2 → record(25 tok) + digest</text>
+  <text x="34" y="206" class="m">c3 → record(20 tok) + digest</text>
+  <text x="34" y="224" class="wn">all 85 tokens' work on one engine thread</text>
+  <rect x="24" y="244" width="362" height="58" rx="6" class="box"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/data_plane/tq_token_sink.py#L797"><text x="34" y="262" class="t">② writer thread: encode the batch</text></a>
+  <text x="34" y="280" class="m">3 rows → byte columns + offsets</text>
+  <text x="34" y="295" class="d">(also in the engine process)</text>
+  <rect x="24" y="320" width="230" height="80" rx="6" class="box"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/models/generation/prefix_recovery/recovery.py#L757"><text x="34" y="338" class="t">④ seal each call, ack to Gym</text></a>
+  <text x="34" y="356" class="m">c1 ✓ key k1, digest d1</text>
+  <text x="34" y="372" class="m">c2 ✓ key k2, digest d2</text>
+  <text x="34" y="388" class="m">c3 ✓ key k3, digest d3</text>
+  <line x1="320" y1="302" x2="320" y2="440" class="arr" marker-end="url(#ah)"/>
+  <text x="40" y="430" class="m">PUT: keys, byte columns, tags</text>
+  <rect x="140" y="444" width="258" height="56" rx="8" class="proc"/>
+  <text x="150" y="460" class="d">writer actor (1 CPU, same node)</text>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/data_plane/prefix_writer_actor.py#L88"><text x="150" y="480" class="t">③ put_samples → TQ</text></a>
+  <text x="150" y="494" class="d">stores only; builds nothing</text>
+  <line x1="320" y1="500" x2="320" y2="540" class="arr" marker-end="url(#ah)"/>
+  <rect x="140" y="544" width="258" height="40" rx="6" class="tq"/>
+  <text x="150" y="568" class="m">TQ  W: k1, k2, k3</text>
+
+  <!-- RIGHT: this PR -->
+  <text x="424" y="48" class="tb">This PR, prefix_writers = 2</text>
+  <rect x="424" y="58" width="524" height="36" rx="6" class="gym"/>
+  <text x="434" y="81" class="m">Gym: cut [c1, c2, c3]</text>
+  <line x1="680" y1="94" x2="680" y2="120" class="arr" marker-end="url(#ah)"/>
+  <rect x="424" y="110" width="524" height="300" rx="8" class="proc"/>
+  <text x="434" y="126" class="d">vLLM engine process (Ray actor, GPU) — also streams tokens</text>
+  <rect x="436" y="136" width="500" height="64" rx="6" class="new"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/prefix_recovery/recovery.py#L708"><text x="446" y="154" class="t">① cut thread: freeze → GenerationCutRow (no records built)</text></a>
+  <text x="446" y="172" class="m">c1, c2, c3 → raw ids + logprobs (+ route/top-k tensors)</text>
+  <text x="446" y="190" class="d">a call with no new tokens still builds its digest here</text>
+  <rect x="436" y="210" width="500" height="92" rx="6" class="new"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L274"><text x="446" y="228" class="t">② writer thread: split by size, biggest first, to the less-loaded</text></a>
+  <text x="446" y="246" class="m">c1 (40) → w0      load w0 = 40</text>
+  <text x="446" y="262" class="m">c2 (25) → w1      load w1 = 25</text>
+  <text x="446" y="278" class="m">c3 (20) → w1      load w1 = 45</text>
+  <text x="446" y="295" class="d">start both shares, then wait for both</text>
+  <rect x="604" y="320" width="332" height="80" rx="6" class="box"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/prefix_recovery/recovery.py#L742"><text x="614" y="338" class="t">④ seal each call, ack to Gym (as before)</text></a>
+  <text x="614" y="356" class="m">c1 ✓ k1, d1   (from w0)</text>
+  <text x="614" y="372" class="m">c2 ✓ k2, d2   c3 ✓ k3, d3   (from w1)</text>
+  <text x="614" y="390" class="d">results go back in the calls' order</text>
+  <line x1="470" y1="302" x2="470" y2="440" class="arrg" marker-end="url(#ahg)"/>
+  <path d="M540,302 L540,420 L818,420 L818,440" class="arrg" marker-end="url(#ahg)"/>
+  <text x="478" y="328" class="m">rows: ids,</text>
+  <text x="478" y="342" class="m">logprobs,</text>
+  <text x="478" y="356" class="m">tensors as</text>
+  <text x="478" y="370" class="m">NumPy bytes</text>
+  <line x1="590" y1="444" x2="590" y2="304" class="arrd" marker-end="url(#ah)"/>
+  <text x="600" y="414" class="d">back: (key, digest) per row</text>
+  <rect x="436" y="444" width="236" height="96" rx="8" class="procn"/>
+  <text x="446" y="460" class="d">writer actor w0 (1 CPU, same node)</text>
+  <rect x="446" y="468" width="216" height="64" rx="6" class="heavy"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/generation_cut_rows.py#L183"><text x="456" y="486" class="t">③ build records, encode, PUT</text></a>
+  <text x="456" y="504" class="m">c1 → k1, d1</text>
+  <text x="456" y="522" class="d">40 tokens of work</text>
+  <rect x="700" y="444" width="236" height="96" rx="8" class="procn"/>
+  <text x="710" y="460" class="d">writer actor w1 (1 CPU, same node)</text>
+  <rect x="710" y="468" width="216" height="64" rx="6" class="heavy"/>
+  <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L113"><text x="720" y="486" class="t">③ build records, encode, PUT</text></a>
+  <text x="720" y="504" class="m">c2, c3 → k2, d2, k3, d3</text>
+  <text x="720" y="522" class="d">45 tokens of work, in parallel</text>
+  <line x1="554" y1="540" x2="640" y2="562" class="arr" marker-end="url(#ah)"/>
+  <line x1="818" y1="540" x2="740" y2="562" class="arr" marker-end="url(#ah)"/>
+  <rect x="560" y="564" width="250" height="36" rx="6" class="tq"/>
+  <text x="570" y="586" class="m">TQ  W: k1 (w0); k2, k3 (w1)</text>
+</svg>
+
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Who starts the writers, and where?</td><td>Each engine's <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/vllm/vllm_worker_async.py#L1058"><code>setup_token_capture</code></a> starts K, pinned to its own node, each needing 1 free CPU. On native vLLM every <span class="tip" tabindex="0" data-tip="With http_api_server_count = N, the engine serves HTTP from N processes; each one holds its own calls and runs its own cut.">HTTP frontend</span> starts its own K, so N frontends use N × K CPUs.</td></tr>
+<tr><td>What crosses to the actor?</td><td>Each frozen call: its Gym call object, prompt and generated ids, logprobs, the new chunk, and route / top-k tensors as NumPy bytes (<a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L222"><code>submit_generation_cut_rows</code></a>). Back: each row's key and its call's digest.</td></tr>
+<tr><td>What if a share fails?</td><td>The pool <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L320">waits for every started share</a>, then the engine's own client <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/tq_token_sink.py#L796">clears all the batch's keys</a> and retries each row alone. A dead writer fails the whole cut loudly, as before.</td></tr>
+<tr><td>Local data plane?</td><td>No actor: the worker's writer thread <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/tq_token_sink.py#L788">builds the rows itself</a>, through the same functions. Setup rejects <code>prefix_writers &gt; 1</code> there.</td></tr>
+</table>
+
+<h2>The write path as pseudocode</h2>
+<p class="pclbl">Before (main)</p>
+<pre class="pc"><span class="who"># cut thread, engine process, one per worker</span>
+for call in inventory:
+    row = <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/models/generation/prefix_recovery/recovery.py#L1071">next</a>(cut_transaction(call))   <span class="cm"># freeze; the call stays frozen</span>
+      <span class="cm">#   inside: record = </span><a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/models/generation/prefix_recovery/recovery.py#L696">gym.build_prefix_record</a><span class="cm">(...)  ← slow, on this thread</span>
+    batch.add(row)                       <span class="cm"># hand batch to the writer thread</span>
+<span class="who"># writer thread, engine process</span>
+keys = <a href="https://github.com/NVIDIA-NeMo/RL/blob/dfe2dcd7d03e61e1cd3564ab6c03e3d06acb5408/nemo_rl/models/generation/prefix_recovery/write_pipeline.py#L283">sink.stage_batch</a>(records)       <span class="cm"># encode here, then one PUT via the actor</span>
+for tx, key in zip(batch, keys):
+    tx.send(key)                         <span class="cm"># seal + ack (back on the cut thread)</span></pre>
+
+<p class="pclbl">After (this PR)</p>
+<pre class="pc"><span class="who"># cut thread, engine process</span>
+for call in inventory:
+    row = <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/prefix_recovery/recovery.py#L1056">next</a>(cut_transaction(call))   <span class="cm"># freeze only</span>
+<span class="del">      #   inside: record = gym.build_prefix_record(...)</span>
+<span class="add">      #   inside: row = GenerationCutRow(ids, logprobs, tensors)</span>
+    batch.add(row)
+<span class="who"># writer thread, engine process</span>
+<span class="add">shares = <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L274">split_by_size</a>(batch, K)          # biggest first, to the less-loaded writer</span>
+<span class="add">refs = [w.<a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L222">submit</a>(s) for w, s in shares]  # all K start at once</span>
+<span class="add">staged = [w.result(r) for ...]           # wait for every share, even after a failure</span>
+for tx, (key, digest) in zip(batch, staged):
+    tx.send(<span class="add">(key, digest)</span>)                <span class="cm"># seal + ack, same as before</span>
+<span class="who"># each writer actor, its own process, 1 CPU</span>
+<span class="add">records = [<a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/generation_cut_rows.py#L150">gym.build_prefix_record</a>(r) for r in share]   # the slow part, now here</span>
+<span class="add">keys = sink.stage_batch(records)         # encode + PUT</span>
+<span class="add">return [(key, prefix_digest) ...]</span></pre>
+<p class="pcref">Real code: <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/prefix_recovery/recovery.py#L553"><code>_cut_transaction</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/models/generation/prefix_recovery/write_pipeline.py#L288"><code>PrefixWritePipeline._write</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/prefix_writer_actor.py#L320"><code>PrefixWriterPool.stage_generation_cut_rows</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/27cd87fc2e3009cdacefaee08ec49657f5036d44/nemo_rl/data_plane/generation_cut_rows.py#L183"><code>stage_generation_cut_rows</code></a>.</p>
+
+<h2>What the review asks</h2>
+<p>The design holds up: one build path for the local plane, the actor and the engine's digest, and a pool even at K = 1, so there is no separate one-writer path. The asks are about proving and explaining the new setting:</p>
+<table>
+<tr><th>Ask</th><th>Why</th></tr>
+<tr><td>Test a writer that is already dead (fails at submit) <!--C1--></td><td>Every pool test fails later, at <code>result()</code>; the "wait for every started share" promise has no test on the submit path.</td></tr>
+<tr><td>Test that <code>prefix_writers</code> reaches the pool <!--C2--></td><td>No test passes a value other than 1; the two new <code>prefix_writers=2</code> L1 runs also pass with one writer.</td></tr>
+<tr><td>Test the local-data-plane half of the setup check, and print what tripped it <!--C3--></td><td>Only the "prefix cuts off" half is tested.</td></tr>
+<tr><td>Name the setting and the real CPU count in the startup error <!--C4--></td><td>It still says "needs 1 free CPU" when K writers start.</td></tr>
+<tr><td>Say "per HTTP frontend" and when to raise K in the docs <!--C5--></td><td>N frontends use N × K CPUs; K = 1 makes small cuts slower.</td></tr>
+</table>
+<!--CREFS-->
+
+<div class="hl"><b>So what.</b> Moving the record build out of the engine is a real win on big cuts, and it frees the thread that streams tokens. Keep <code>prefix_writers = 1</code> unless cuts are large or <code>generation_prefix/pipeline_write_us</code> dominates the cut, and budget one CPU per writer per HTTP frontend.</div>
+
+</div>
+</body>
+</html>
