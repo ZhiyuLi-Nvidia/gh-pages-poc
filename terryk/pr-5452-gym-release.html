@@ -84,7 +84,7 @@ RL permalinks pin the PR head <code>48de8ff</code>, Gym permalinks pin RL's Gym 
 <div class="status"><dl>
 <dt>Before</dt><dd>RL deleted old rollout snapshot folders but never told Gym. Sandbox snapshots kept in an outside sandbox service for those checkpoints stayed there forever.</dd>
 <dt>This PR</dt><dd>After each published snapshot, and once at the end of the run, RL lists the snapshots still on disk and calls Gym's <code>release</code> with their Gym checkpoint IDs. Gym deletes what only the other checkpoints used, in the background, after RL lets go of its save lock. RL also gives each Gym deployment its own <code>checkpoint.state_dir</code> inside the run's checkpoint folder.</dd>
-<dt>Status</dt><dd><span class="verdict good">Works at RL's current Gym version, but has no effect yet:</span> no Gym server at that version deletes anything on release. The open Gym bump (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5432">#5432</a>) brings the first one. A bug in how the list was built is <span class="verdict good">fixed in this PR</span> (second page). Still open: no test checks the end-of-run release (review comment below).</dd>
+<dt>Status</dt><dd><span class="verdict good">Works at RL's current Gym version, but has no effect yet:</span> no Gym server at that version deletes anything on release. The open Gym bump (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5432">#5432</a>) brings the first one. A bug in how the list was built is <span class="verdict good">fixed in this PR</span> (second page). Still open: no test checks the end-of-run release (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5452#discussion_r4796286141">review comment C2</a>).</dd>
 </dl></div>
 
 <nav class="chain">
@@ -252,6 +252,7 @@ async def <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd0858
 <p class="pcref">Real code: <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1178-L1209"><code>release_environment_state</code> / <code>_release_environment_state</code></a>,
 <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/environments/checkpointing/nemo_gym.py#L621-L745"><code>GymEnvironmentCheckpoint.release</code></a>,
 <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/environments/nemo_gym.py#L1615-L1627"><code>checkpoint_release</code></a> (Gym actor).</p>
+<p class="cref">🔴 <a href="https://github.com/NVIDIA-NeMo/RL/pull/5452#discussion_r4796286141">review comment C2 — single_controller.py:1008 (no test of the end-of-run release)</a></p>
 
 <div class="hl">
 <strong>What this means.</strong> With a sandbox server, each pruned checkpoint stops leaking its sandbox snapshots.
