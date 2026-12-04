@@ -55,6 +55,7 @@ svg a text{text-decoration:underline;fill:var(--accent);font:11.5px ui-monospace
 .pclbl{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
 .pcref{font-size:12.5px;color:var(--dim);margin:2px 0 10px}
 .where{border-left:4px solid var(--accent);background:var(--surface);padding:6px 12px;margin:6px 0 10px;font-size:14px}
+.hl{border-left:3px solid var(--green);background:var(--surface);padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0}
 .warn{border-left:3px solid var(--red);background:var(--surface);padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0}
 .cref{margin:6px 0 0;font-size:13px}
 .cref a{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);font:12.5px ui-monospace,Menlo,monospace}
@@ -72,32 +73,32 @@ svg a text{text-decoration:underline;fill:var(--accent);font:11.5px ui-monospace
   document.readyState!=='loading'?wire():document.addEventListener('DOMContentLoaded',wire);})();</script>
 <div class="wrap">
 
-<h1>If the checkpoint folder can't be read for a moment, RL tells Gym to keep nothing, and Gym deletes every sandbox snapshot a restore needs</h1>
+<h1>Why the snapshot listing must raise: a checkpoint folder RL can't read would have told Gym to keep nothing</h1>
 <p class="sub"><a href="https://github.com/NVIDIA-NeMo/RL/pull/5452">NVIDIA-NeMo/RL #5452</a> ·
-RL permalinks pin the PR head <code>67cad39</code>; Gym permalinks pin RL's Gym submodule <code>9e2e5d0</code>; Python links pin CPython <code>v3.13.14</code> (the repo's Python).</p>
+the bug lived in the PR's earlier commit <code>67cad39</code> (figure links point there); the fix is in <a href="https://github.com/NVIDIA-NeMo/RL/pull/5452/commits/b4332ff01547d476ff4a372123e38f136c007817"><code>b4332ff</code></a>, now at head <code>48de8ff</code>. Gym links pin RL's Gym submodule <code>9e2e5d0</code>; Python links pin CPython <code>v3.13.14</code>.</p>
 
 <div class="status"><dl>
-<dt>Before</dt><dd>RL never called Gym's release, so nothing was deleted (and old sandbox snapshots leaked; see page 1).</dd>
-<dt>This PR</dt><dd>Builds the "still kept" list by listing snapshot folders with <code>Path.glob</code>. A read error makes that list short or empty, with no exception, and the release goes out anyway.</dd>
-<dt>Status</dt><dd><span class="verdict open">Open: not fixed in this PR.</span> It is raised in the review, building on an existing review thread. It is harmless at RL's current Gym version (nothing deletes) and becomes real with the open Gym bump (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5432">#5432</a>).</dd>
+<dt>Before</dt><dd>In the PR's first version, RL built the "still kept" list with <code>Path.glob</code>. A read error made that list short or empty, raised no exception, and the release went out anyway.</dd>
+<dt>This PR</dt><dd>Now lists with <code>os.scandir</code>, which raises on a read error. The existing <code>except OSError</code> then skips the release with a warning. Only a folder that is missing, for example deleted by checkpoint pruning, is left out.</dd>
+<dt>Status</dt><dd><span class="verdict good">Fixed by this PR</span> (commit <code>b4332ff</code>), before any Gym server deletes on release. The review (an existing thread) raised it. It would have mattered once the open Gym bump (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5432">#5432</a>) lands.</dd>
 </dl></div>
 
 <nav class="chain">
   <a href="https://terrykong.github.io/gh-pages-poc/terryk/pr-5452-gym-release.html">1 · what release does</a>
-  <span class="here">2 · unreadable folder → keep nothing</span>
+  <span class="here">2 · unreadable folder (fixed)</span>
 </nav>
 <p class="chainnote">Two pages on this PR, one question each. This one: what happens when listing the snapshots fails.</p>
 
 <p>The release must name <b>every</b> checkpoint RL may still restore. Gym's own docs say:
 "The list must be complete: a checkpoint it leaves out can no longer be restored. Pass an empty list only once the run is complete for good"
 (<a href="https://github.com/NVIDIA-NeMo/Gym/blob/9e2e5d0ad0d1723acef1b63beb28292da16f7c5b/nemo_gym/server_runtime/_checkpoint/coordination.py#L276-L294">coordination.py</a>).
-RL builds the list with <code>checkpoint_dir.glob("*/rollout_snapshots/*")</code>
+The first version built the list with <code>checkpoint_dir.glob("*/rollout_snapshots/*")</code>
 (<a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649-L659">manifest.py:657</a>).
 In Python 3.13, <code>glob</code> catches any <code>OSError</code> while reading a folder and just skips that folder
 (<a href="https://github.com/python/cpython/blob/v3.13.14/Lib/glob.py#L451-L458">glob.py:451-458</a>).
-So the PR's <code>except OSError</code> around the listing never runs
+So the <code>except OSError</code> around the listing never ran
 (<a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1192-L1202">snapshots.py:1196</a>),
-and its test passes only because it replaces the function with one that raises.</p>
+and its test passed only because it replaced the function with one that raises.</p>
 
 <h2>One release, with and without a read error</h2>
 
@@ -148,36 +149,33 @@ and its test passes only because it replaces the function with one that raises.<
   <text class="note" x="20" y="356">drops that step's ID, and Gym deletes its sandbox snapshots while the folder is still on disk.</text>
 </svg>
 
-<h2>The fix, as pseudocode (proposed, not in the PR, not run)</h2>
-<p class="where"><b>Where the fix lands: RL only, two files.</b>
-<a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649-L659"><code>manifest.py</code></a> lists with calls that raise;
-<a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1184-L1203"><code>snapshots.py</code></a> refuses to send a list that is missing the snapshot it just published, or is empty.
+<h2>The fix in this PR, as pseudocode</h2>
+<p class="where"><b>Where the fix lands: RL only, one function.</b>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649-L686"><code>published_snapshot_dirs</code></a> now lists with <code>os.scandir</code>. The existing
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1189-L1209"><code>except OSError</code></a> then does its job.
 <b>No Gym change:</b> Gym's contract already says the list must be complete.</p>
-<p class="pclbl">Release step, after the fix</p>
-<pre class="pc"><span class="who"># snapshot loop (asyncio task), holding the save lock; listing runs on a worker thread</span>
-async def <a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1184">_release_environment_state</a>(<span class="add">published=None</span>):
-    try:
-        dirs = await to_thread(<a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649">published_snapshot_dirs</a>, ckpt)
-    except OSError:                            <span class="cm"># now reached: the listing raises on a read error</span>
-        warn(...); return
-<span class="add">    if not dirs or (published and published not in dirs):</span>
-<span class="add">        warn(f"{published} missing from {ckpt}"); return</span>  <span class="cm"># never send a short list</span>
-    await env.release(dirs)
+<p class="pclbl">Listing, before → after (b4332ff)</p>
+<pre class="pc"><span class="who"># worker thread (asyncio.to_thread), called with the save lock held</span>
+def <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649">published_snapshot_dirs</a>(ckpt):
+<span class="del">    return sorted(ckpt.glob("*/rollout_snapshots/*") ...)</span>    <span class="cm"># skipped unreadable folders silently</span>
+<span class="add">    return sorted(s for step in <a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L668">child_dirs</a>(ckpt)</span>
+<span class="add">                  for s in child_dirs(step / "rollout_snapshots")</span>
+<span class="add">                  if is_snapshot(s))</span>
 
-def <a href="https://github.com/NVIDIA-NeMo/RL/blob/67cad395fc287d78d9d6aec937e2db2445018fa5/nemo_rl/algorithms/rollout_checkpointing/manifest.py#L649">published_snapshot_dirs</a>(ckpt):
-<span class="del">    return sorted(ckpt.glob("*/rollout_snapshots/*") ...)</span>  <span class="cm"># hides read errors</span>
-<span class="add">    for step in ckpt.iterdir():</span>                   <span class="cm"># iterdir and is_dir raise on EIO / EACCES</span>
-<span class="add">        root = step / "rollout_snapshots"</span>
-<span class="add">        if root.is_dir(): dirs += [p for p in root.iterdir() if is_snapshot(p)]</span>
-<span class="add">    return sorted(dirs)</span></pre>
-<p class="pcref">Why <code>is_dir</code> is safe here: it hides only "missing", "not a folder", bad file and link loops, not read errors
-(<a href="https://github.com/python/cpython/blob/v3.13.14/Lib/pathlib/_abc.py#L460-L471">pathlib/_abc.py:460-471</a>).
-Test: make one folder unreadable (or patch <code>Path.iterdir</code> to raise <code>PermissionError</code>) and check no release is sent.</p>
+<span class="add">def child_dirs(path):</span>
+<span class="add">    try: listing = os.scandir(path)</span>                       <span class="cm"># EIO / ESTALE / EACCES raise here</span>
+<span class="add">    except (FileNotFoundError, NotADirectoryError): return []</span>  <span class="cm"># no such folder: nothing to keep</span>
+<span class="add">    for entry in listing:</span>
+<span class="add">        try: if entry.is_dir(): yield entry</span>
+<span class="add">        except FileNotFoundError: continue</span>              <span class="cm"># pruned while listed</span></pre>
+<p class="pcref">The release step is unchanged: <code>except OSError: warn(...); return</code> now runs and no release is sent
+(<a href="https://github.com/NVIDIA-NeMo/RL/blob/48de8ff7c7e99caefd085843712b33b1450fe0e5/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1202">snapshots.py:1202</a>).
+The commit also adds tests that make a folder fail to list for real.</p>
 
-<div class="warn">
+<div class="hl">
 <strong>So what.</strong> Gym deletes on release only after the open Gym bump (<a href="https://github.com/NVIDIA-NeMo/RL/pull/5432">#5432</a>) lands.
-After that, one short-lived read error on the checkpoint filesystem, during any snapshot, deletes the sandbox snapshots of every checkpoint the run could resume from.
-Land this fix before that bump or together with it.
+With the first version, one short-lived read error on the checkpoint filesystem during any snapshot would then have deleted the sandbox snapshots of every checkpoint the run could resume from.
+With the fix, that read error skips one release, and the next release catches up.
 </div>
 
 </div>
