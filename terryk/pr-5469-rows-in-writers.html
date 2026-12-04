@@ -245,13 +245,14 @@ for tx, (key, digest) in zip(batch, staged):
 <p>The design holds up: one build path for the local plane, the actor and the engine's digest, and a pool even at K = 1, so there is no separate one-writer path. The asks are about proving and explaining the new setting:</p>
 <table>
 <tr><th>Ask</th><th>Why</th></tr>
-<tr><td>Test a writer that is already dead (fails at submit) <!--C1--></td><td>Every pool test fails later, at <code>result()</code>; the "wait for every started share" promise has no test on the submit path.</td></tr>
-<tr><td>Test that <code>prefix_writers</code> reaches the pool <!--C2--></td><td>No test passes a value other than 1; the two new <code>prefix_writers=2</code> L1 runs also pass with one writer.</td></tr>
-<tr><td>Test the local-data-plane half of the setup check, and print what tripped it <!--C3--></td><td>Only the "prefix cuts off" half is tested.</td></tr>
-<tr><td>Name the setting and the real CPU count in the startup error <!--C4--></td><td>It still says "needs 1 free CPU" when K writers start.</td></tr>
-<tr><td>Say "per HTTP frontend" and when to raise K in the docs <!--C5--></td><td>N frontends use N × K CPUs; K = 1 makes small cuts slower.</td></tr>
+<tr><td>Test a writer that is already dead (fails at submit) <a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285543">(C1)</a></td><td>Every pool test fails later, at <code>result()</code>; the "wait for every started share" promise has no test on the submit path.</td></tr>
+<tr><td>Test that <code>prefix_writers</code> reaches the pool <a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285575">(C2)</a></td><td>No test passes a value other than 1; the two new <code>prefix_writers=2</code> L1 runs also pass with one writer.</td></tr>
+<tr><td>Test the local-data-plane half of the setup check, and print what tripped it <a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285591">(C3)</a></td><td>Only the "prefix cuts off" half is tested.</td></tr>
+<tr><td>Name the setting and the real CPU count in the startup error <a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285603">(C4)</a></td><td>It still says "needs 1 free CPU" when K writers start.</td></tr>
+<tr><td>Say "per HTTP frontend" and when to raise K in the docs <a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285614">(C5)</a></td><td>N frontends use N × K CPUs; K = 1 makes small cuts slower.</td></tr>
 </table>
-<!--CREFS-->
+<p class="cref"><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285543">C1 — test_prefix_writer_actor.py:671</a><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285575">C2 — test_prefix_writer_actor.py:445</a><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285591">C3 — setup.py:1580</a><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285603">C4 — prefix_writer_actor.py:390</a><a href="https://github.com/NVIDIA-NeMo/RL/pull/5469#discussion_r4796285614">C5 — single-controller-rollout-checkpointing.md:99</a></p>
+
 
 <div class="hl"><b>So what.</b> Moving the record build out of the engine is a real win on big cuts, and it frees the thread that streams tokens. Keep <code>prefix_writers = 1</code> unless cuts are large or <code>generation_prefix/pipeline_write_us</code> dominates the cut, and budget one CPU per writer per HTTP frontend.</div>
 
