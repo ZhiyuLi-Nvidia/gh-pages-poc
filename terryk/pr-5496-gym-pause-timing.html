@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PR #5496: what a rollout save now says about Gym's pause</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;--text:#e6edf3;--dim:#8b949e;
+  --accent:#58a6ff;--green:#3fb950;--red:#f85149;--orange:#d29922;--gray:#6e7681}
+:root[data-theme="light"]{--bg:#ffffff;--surface:#f6f8fa;--surface2:#eaeef2;--border:#d0d7de;--text:#1f2328;
+  --dim:#59636e;--accent:#0969da;--green:#1a7f37;--red:#cf222e;--orange:#9a6700;--gray:#afb8c1}
+body{background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;line-height:1.3;margin:0 0 6px}
+h2{font-size:18px;margin:30px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface2);padding:1px 4px;border-radius:4px}
+.sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:200;background:var(--surface);
+  border:1px solid var(--border);color:var(--text);border-radius:20px;padding:6px 12px;font:13px/1 ui-monospace,monospace;cursor:pointer}
+.status{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:2px 16px 10px;margin:0 0 20px}
+.status dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:12px 0 0}
+.status dt{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;padding-top:2px}
+.status dd{margin:0;font-size:14px}
+.verdict{font-weight:700}.verdict.good{color:var(--green)}.verdict.open{color:var(--orange)}
+.bg{border-left:4px solid var(--dim);background:var(--surface);padding:8px 14px;margin:0 0 16px;font-size:14px}
+svg{width:100%;height:auto;display:block;margin:12px 0 6px}
+svg text{fill:var(--text);font:12px -apple-system,sans-serif}
+svg .m{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+svg .dim{fill:var(--dim)}svg .g{fill:var(--green)}svg .r{fill:var(--red)}svg .o{fill:var(--orange)}svg .b{font-weight:700}
+svg .t{font-size:13px;font-weight:700}
+svg a text{text-decoration:underline;fill:var(--accent)}
+svg .fgray{fill:var(--gray);opacity:.55}svg .fgreen{fill:var(--green);opacity:.8}svg .fgreen2{fill:var(--green);opacity:.35}
+svg .sred{stroke:var(--red);fill:none;stroke-width:1.6}svg .sgreen{stroke:var(--green);fill:none;stroke-width:1.6}
+svg .sdim{stroke:var(--dim);fill:none;stroke-width:1}svg .proc{stroke:var(--dim);fill:none;stroke-dasharray:6 4;stroke-width:1.2}
+svg .box{fill:var(--surface);stroke:var(--border);stroke-width:1}svg .new{fill:var(--surface);stroke:var(--green);stroke-width:1.6}
+svg .arr{stroke:var(--accent);stroke-width:1.4;fill:none;marker-end:url(#ah)}svg .ahf{fill:var(--accent)}
+.cap{color:var(--dim);font-size:12.5px;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0 12px}
+th,td{border:1px solid var(--border);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--surface);font-weight:600}
+.pc{font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 4px}
+.pc .add{color:var(--green);font-weight:600}.pc .del{color:var(--red);text-decoration:line-through}
+.pc .cm{color:var(--dim);font-weight:400}.pc .who{color:var(--orange)}
+.pc a{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.pclbl{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 0}
+.pcref{font-size:12.5px;color:var(--dim);margin:2px 0 10px}
+.cref{margin:6px 0 0;font-size:13px}
+.cref a{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);font:12.5px ui-monospace,Menlo,monospace}
+.cref a:hover{background:var(--surface2);text-decoration:none}
+.ask{border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin:8px 0;background:var(--surface)}
+.ask b.id{color:var(--accent)}
+.hl{border-left:4px solid var(--green);background:var(--surface);padding:8px 14px;margin:18px 0 0}
+.tip{border-bottom:1px dotted var(--dim);cursor:help;position:relative;outline:none}
+.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:0;top:1.7em;z-index:60;width:max-content;max-width:min(340px,80vw);white-space:normal;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font:13px/1.45 -apple-system,sans-serif;font-weight:400;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+</style>
+<script>(function(){try{if(localStorage.getItem('gh-pages-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+</head><body>
+<button id="theme-toggle" aria-label="Toggle light/dark theme">🌙 dark</button>
+<script>(function(){var r=document.documentElement,K='gh-pages-theme';
+function lbl(){var b=document.getElementById('theme-toggle');if(b)b.textContent=r.getAttribute('data-theme')==='light'?'☀ light':'🌙 dark';}
+function wire(){var b=document.getElementById('theme-toggle');if(!b)return;b.onclick=function(){if(r.getAttribute('data-theme')==='light'){r.removeAttribute('data-theme');try{localStorage.setItem(K,'dark')}catch(e){}}else{r.setAttribute('data-theme','light');try{localStorage.setItem(K,'light')}catch(e){}}lbl();};lbl();}
+document.readyState!=='loading'?wire():document.addEventListener('DOMContentLoaded',wire);})();</script>
+<div class="wrap">
+<h1>What a rollout save now tells you about the time Gym was paused</h1>
+<p class="sub"><a href="https://github.com/NVIDIA-NeMo/RL/pull/5496">PR #5496</a> · feat: opt-in rollout checkpoint detail telemetry · links pinned to head <a href="https://github.com/NVIDIA-NeMo/RL/pull/5496/commits/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b"><code>1f36f9e</code></a> (before = main at <code>02eb4d9</code>)</p>
+
+<div class="status"><dl>
+<dt>Before</dt><dd>Each rollout save logged one number for Gym's pause, <code>gym_parked_seconds</code>. It also counted a cleanup step that runs while Gym is still taking new rollouts, and it could not say which step or which Gym instance was slow.</dd>
+<dt>This PR</dt><dd>Gym times its own pause, from the moment new rollouts are held until they are let in again. Every save also logs one time per step and the slowest and typical reply per step. An opt-in span group adds traces for the same steps and for the prefix writes.</dd>
+<dt>Status</dt><dd><span class="verdict good">Feature and fix are in this PR, and they work.</span> All 8 changed test files pass. <span class="verdict open">Open in review:</span> two missing tests and one wrong code comment (<a href="#asks">below</a>). No bug found.</dd>
+</dl></div>
+
+<div class="bg"><b>Background.</b> A <span class="tip" tabindex="0" data-tip="A save of in-flight rollout state, taken while training runs, so a crashed run can resume without redoing unfinished rollouts.">rollout save</span> has to stop Gym from starting new rollouts for a short time. RL does this with an <span class="tip" tabindex="0" data-tip="A gate in front of rollout dispatch. While a save holds it, new rollouts queue instead of starting.">admission gate</span>, then asks every Gym instance to <i>prepare</i> and <i>commit</i> its state. That gap is what <code>gym_parked_seconds</code> is meant to measure. Before the gate closes, the save first deletes <span class="tip" tabindex="0" data-tip="Saved partial generations (prefixes) for model calls that have since finished; they are no longer needed for resume.">old cut rows</span>, and rollouts still start during that delete. Dotted words have a short explanation: hover or tap them.</div>
+
+<h2>What the save reports, before and after</h2>
+<p>The numbers below are real. They come from the PR's own unit tests, run on CPU with fake Gym instances, so the times are small. Panel A is the fix: with the same 0.5 s row delete, main called it 0.504 s of pause, and the PR reports 0.004 s of pause plus the delete on its own key. Panel B is the new breakdown: one slow instance out of three shows up as the gap between "slowest" and "median".</p>
+
+<svg viewBox="0 0 940 446" role="img" aria-label="Timeline of one rollout save before and after the PR">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahf"/></marker></defs>
+<rect x="560" y="6" width="14" height="10" class="fgray"/><text x="580" y="15" class="dim">row delete: rollouts still start</text>
+<rect x="760" y="6" width="14" height="10" class="fgreen"/><text x="780" y="15" class="dim">Gym paused (gate closed)</text>
+<text x="14" y="34" class="t">A · Same save, same 0.5 s row delete (2 fake Gym instances)</text>
+<text x="14" y="66" class="b">main</text>
+<rect x="150" y="50" width="700" height="24" class="fgray"/><text x="160" y="67" class="m">delete old cut rows · 0.50 s</text>
+<rect x="850" y="50" width="6" height="24" class="fgreen"/>
+<path d="M150,80 v6 h706 v-6" class="sred"/>
+<text x="150" y="102" class="m r">gym_parked_seconds = 0.504   ← the clock started before the delete</text>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L968"><text x="610" y="102" class="m">snapshots.py L968</text></a>
+<text x="14" y="140" class="b">#5496</text>
+<rect x="150" y="124" width="707" height="24" class="fgray"/><text x="160" y="141" class="m">obsolete_cut_rows_delete_seconds = 0.505</text>
+<rect x="857" y="124" width="6" height="24" class="fgreen"/>
+<path d="M860,116 v40" class="sdim" stroke-dasharray="3 3"/>
+<text x="852" y="114" class="dim" text-anchor="end">gate requested →</text>
+<text x="926" y="172" class="m g" text-anchor="end">gym_parked_seconds = 0.004</text>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L535"><text x="150" y="172" class="m">nemo_gym.py L535: parked_since = now()</text></a>
+
+<text x="14" y="214" class="t">B · After: where 0.658 s of pause went (3 fake Gym instances, one slow)</text>
+<rect x="150" y="228" width="401" height="24" class="fgreen"/><text x="158" y="245" class="m">prepare 0.401</text>
+<rect x="551" y="228" width="256" height="24" class="fgreen2"/><text x="559" y="245" class="m">commit 0.256</text>
+<text x="815" y="245" class="dim">retire, renew,</text><text x="815" y="259" class="dim">drain, resume ≈ 0</text>
+<path d="M150,258 v6 h658 v-6" class="sgreen"/>
+<text x="150" y="278" class="m g">gym_parked_seconds = 0.658  ≈  prepare + commit</text>
+<text x="14" y="304" class="dim">instance 1</text><rect x="150" y="294" width="2" height="12" class="fgreen"/><rect x="551" y="294" width="2" height="12" class="fgreen2"/>
+<text x="14" y="324" class="dim">instance 2</text><rect x="150" y="314" width="100" height="12" class="fgreen"/><text x="256" y="324" class="m dim">0.10</text><rect x="551" y="314" width="50" height="12" class="fgreen2"/><text x="607" y="324" class="m dim">0.05</text>
+<text x="14" y="344" class="dim">instance 3 (slow)</text><rect x="150" y="334" width="400" height="12" class="fgreen"/><text x="460" y="344" class="m">0.40</text><rect x="551" y="334" width="250" height="12" class="fgreen2"/><text x="760" y="344" class="m">0.25</text>
+<text x="150" y="372" class="m">gym_prepare_slowest_reply = 0.401   median = 0.101</text>
+<text x="551" y="390" class="m">gym_commit_slowest_reply = 0.251   median = 0.051</text>
+<text x="14" y="418" class="dim">Each step lasts as long as its slowest instance.</text><text x="14" y="436" class="dim">In a real run, the driver's data-plane capture also sits inside the pause, between drain and resume.</text>
+</svg>
+<p class="cap">Times in seconds, rounded to 3 places. Panel A: <code>test_snapshot_times_gym_steps_and_leaves_row_deletion_out_of_parked_time</code> at head, and the same fakes timed the way main did. Panel B: <code>test_slowest_and_median_reply_name_one_slow_instance</code> (prepare delays 0 / 0.1 / 0.4 s, commit 0 / 0.05 / 0.25 s).</p>
+
+<p class="pclbl">How the pause is timed, before</p>
+<pre class="pc"><span class="who"># driver event loop: RolloutSnapshotter (main)</span>
+started = <a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L968">now()</a>                    <span class="cm"># clock starts before Gym is entered</span>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L969">async with</a> gym.snapshot():         <span class="cm"># Gym&#x27;s own snapshot:</span>
+    <a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/environments/checkpointing/nemo_gym.py#L498">delete_old_cut_rows()</a>          <span class="cm"># runs before the gate; rollouts still start</span>
+    <a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/environments/checkpointing/nemo_gym.py#L499">async with gate.checkpoint()</a>:  <span class="cm"># now Gym is really parked</span>
+        retire, prepare, commit, drain
+        barrier + capture          <span class="cm"># the driver&#x27;s part</span>
+    resume
+parked = <a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1016-L1018">now() - started</a>           <span class="cm"># includes the row delete</span>
+log(<a href="https://github.com/NVIDIA-NeMo/RL/blob/02eb4d9335f596a105557e9b7547965ada6f8213/nemo_rl/environments/checkpointing/nemo_gym.py#L249-L252">gym.metrics(parked)</a>)           <span class="cm"># Gym just echoes the number back</span></pre>
+<p class="pclbl">After</p>
+<pre class="pc"><span class="who"># driver event loop: GymEnvironmentCheckpoint.snapshot (#5496)</span>
+<span class="add">with <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L531-L533">timed(&quot;obsolete_cut_rows_delete&quot;)</a>:  <span class="cm"># own key; not parked time</span></span>
+    delete_old_cut_rows()
+<span class="add"><a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L535">parked_since = now()</a>                     <span class="cm"># gate requested: new rollouts wait</span></span>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L536">async with gate.checkpoint()</a>:
+<span class="add">    with <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L547">timed(&quot;retire&quot;)</a>: retire()</span>
+<span class="add">    async with <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/gym_checkpoint_coordinator.py#L764-L795">prepared(timings)</a>:        <span class="cm"># times prepare; renew runs in the background</span></span>
+<span class="add">        with <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L570">timed(&quot;commit&quot;)</a>: commit()   <span class="cm"># plus one reply time per Gym instance</span></span>
+<span class="add">        with <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L587">timed(&quot;reply_drain&quot;)</a>: drain()</span>
+        yield                            <span class="cm"># the driver runs barrier + capture here</span>
+<span class="add">    (<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/gym_checkpoint_coordinator.py#L829-L839">timed(&quot;resume&quot;)</a> on exit)            <span class="cm"># one call; its retries are inside it</span></span>
+<span class="add"><a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L601">parked = now() - parked_since</a>            <span class="cm"># set when the gate reopens</span></span>
+<span class="who"># driver: RolloutSnapshotter, after the context exits</span>
+<span class="del">log(gym.metrics(parked))</span>
+<span class="add">log(<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L257-L290">gym.metrics()</a>)                       <span class="cm"># the keys in panels A and B</span></span>
+<span class="add">warn_if_long(<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1127-L1132">gym.paused_seconds</a>)</span></pre>
+<p class="pcref">Real code: <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L516-L601"><code>GymEnvironmentCheckpoint.snapshot</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/gym_checkpoint_coordinator.py#L265-L282"><code>GymCheckpointTimings</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L253-L290"><code>GymEnvironmentSnapshot.metrics</code> / <code>paused_seconds</code></a>, <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/interfaces.py#L133-L140"><code>EnvironmentSnapshot.paused_seconds</code></a>.</p>
+<p>These keys are always on. They go to W&amp;B under <code>timing/rollout_checkpoint</code>, and to Lens as <code>rl.checkpoint.duration{phase=…}</code>. The step times run one after another inside the pause, except <code>renew</code>: lease renewals run in the background and overlap the other steps, so the step times can add up to more than the pause.</p>
+
+<h2>Where the opt-in detail spans come from</h2>
+<p>Setting <code>telemetry.span_groups: "default,checkpoint_detail"</code> adds spans and <code>rl.checkpoint.detail.*</code> metrics at every place drawn in green below. With the group off, each of these calls does nothing. Detail spans nest and overlap, so they carry no goodput bucket and must not be summed.</p>
+
+<svg viewBox="0 0 940 470" role="img" aria-label="Processes and the detail spans each one emits">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahf"/></marker></defs>
+<rect x="10" y="10" width="440" height="236" rx="8" class="proc"/>
+<text x="20" y="28" class="dim">driver process (single controller) × 1</text>
+<rect x="24" y="40" width="412" height="44" rx="6" class="box"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/algorithms/rollout_checkpointing/snapshots.py#L1124-L1132"><text x="34" y="58" class="m">RolloutSnapshotter</text></a>
+<text x="34" y="75" class="dim">logs the always-on keys from panel B (W&amp;B + Lens)</text>
+<rect x="24" y="92" width="412" height="56" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/checkpointing/nemo_gym.py#L293"><text x="34" y="110" class="m">GymEnvironmentCheckpoint</text></a>
+<text x="34" y="127" class="m g">controller.retire</text><text x="180" y="127" class="m g">controller.reply_drain</text>
+<text x="34" y="142" class="dim">also fills the step timings of panel B</text>
+<rect x="24" y="156" width="412" height="80" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/gym_checkpoint_coordinator.py#L329"><text x="34" y="174" class="m">GymCheckpointCoordinator</text></a>
+<text x="34" y="192" class="m g">coordinator.prepare / commit / renew / resume …</text>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/gym_checkpoint_coordinator.py#L380-L388"><text x="34" y="209" class="m">control.collect · control.reply</text></a>
+<text x="250" y="209" class="dim">one per instance</text>
+<text x="34" y="226" class="dim">reply times feed the slowest / median keys</text>
+
+<rect x="520" y="10" width="410" height="120" rx="8" class="proc"/>
+<text x="530" y="28" class="dim">NemoGym Ray actor × N (one per Gym instance)</text>
+<rect x="534" y="40" width="382" height="78" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/environments/nemo_gym.py#L1561-L1666"><text x="544" y="58" class="m">NemoGym.checkpoint_* handlers</text></a>
+<text x="544" y="78" class="m g">gym.prepare  gym.commit  gym.renew</text>
+<text x="544" y="96" class="m g">gym.retire  gym.forget  gym.resume</text>
+<text x="544" y="112" class="dim">this actor's own handler time only</text>
+<path d="M436,180 C480,180 480,80 530,80" class="arr" marker-end="url(#ah2)"/>
+<text x="452" y="150" class="dim">Ray call</text><text x="452" y="164" class="dim">+ trace</text>
+
+<rect x="10" y="270" width="590" height="190" rx="8" class="proc"/>
+<text x="20" y="288" class="dim">vLLM worker process (Ray actor, GPU) × N</text>
+<rect x="24" y="298" width="270" height="44" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/models/generation/prefix_recovery/recovery.py#L377-L400"><text x="34" y="316" class="m">PrefixRecovery.run_cut</text></a>
+<text x="34" y="334" class="m g">prefix.cut</text><text x="120" y="334" class="dim">one trace per cut</text>
+<rect x="24" y="350" width="270" height="98" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/models/generation/prefix_recovery/write_pipeline.py#L144"><text x="34" y="368" class="m">PrefixWritePipeline (threads)</text></a>
+<text x="34" y="386" class="m g">prefix.queue (metric only)</text>
+<text x="34" y="403" class="m g">prefix.prepare  prefix.settle</text>
+<text x="34" y="420" class="m g">prefix.write</text>
+<text x="34" y="438" class="dim">rows, positions, bytes, uncut reasons</text>
+<rect x="308" y="350" width="278" height="58" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/data_plane/tq_token_sink.py#L798-L806"><text x="318" y="368" class="m">TQTokenSink</text></a>
+<text x="318" y="386" class="m g">prefix.encode  prefix.put</text>
+<text x="318" y="400" class="dim">columns → bytes, then send</text>
+<path d="M294,380 h12" class="arr" marker-end="url(#ah2)"/>
+<path d="M725,130 C725,210 300,230 160,296" class="arr" marker-end="url(#ah2)"/>
+<text x="620" y="200" class="dim">Gym asks for a generation cut (HTTP)</text>
+<text x="620" y="214" class="dim">matched to the save by rl.checkpoint.id</text>
+
+<rect x="620" y="270" width="312" height="140" rx="8" class="proc"/>
+<text x="630" y="288" class="dim">prefix writer actor (CPU, same node)</text>
+<rect x="632" y="298" width="290" height="100" rx="6" class="new"/>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/data_plane/prefix_writer_actor.py#L104-L125"><text x="642" y="316" class="m">PrefixWriterService.put_samples</text></a>
+<text x="642" y="334" class="m g">writer.put</text>
+<text x="642" y="351" class="m g">writer.reconstruct  writer.backend_put</text>
+<a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/data_plane/prefix_writer_actor.py#L311-L313"><text x="642" y="372" class="m">telemetry=checkpoint_details_enabled()</text></a>
+<text x="642" y="389" class="dim">exports only with the group on (C19)</text>
+<path d="M586,390 C605,390 610,340 630,340" class="arr" marker-end="url(#ah2)"/>
+<text x="604" y="420" class="dim">put_samples(byte columns) + trace</text>
+<rect x="700" y="432" width="226" height="28" rx="6" class="box"/>
+<text x="712" y="451" class="m">TransferQueue  (W)</text>
+<path d="M785,398 v32" class="arr" marker-end="url(#ah2)"/>
+<rect x="24" y="250" width="14" height="10" class="new"/><text x="44" y="259" class="dim">green border / green text = new span or metric site in this PR</text>
+</svg>
+<p class="cap">Dashed boxes are OS processes. The writer actor is started by its vLLM worker, pinned to the same node, and closed by it at shutdown: <a href="https://github.com/NVIDIA-NeMo/RL/blob/1f36f9e802ad7cf5eef92e975ab9e9bbdb05368b/nemo_rl/models/generation/vllm/vllm_worker_async.py#L2398-L2403"><code>await asyncio.to_thread(prefix_writer.close)</code></a>, because <code>close()</code> can now wait up to 5 s for the writer to flush its telemetry (C18).</p>
+
+<h2 id="asks">What the review asks</h2>
+<p>No bug survived the review. The author's own earlier review (C1–C17) was checked fix by fix. For each fix, the code was put back the old way in a copy of the tree, one at a time, to see whether a test notices. Two did not. Those are the first two asks.</p>
+<div class="ask"><b class="id">C18</b> · Add a test that shutdown closes the writer <b>off</b> the event loop. Today, if someone changes <code>await asyncio.to_thread(prefix_writer.close)</code> back to <code>prefix_writer.close()</code>, every test still passes, and shutdown can then block the vLLM worker's loop for up to 5 s.</div>
+<div class="ask"><b class="id">C19</b> · Add a test that the writer's telemetry follows the opt-in both ways. The only check runs with the group on, so a writer that always exports, the bug the author's C5 fixed, would pass every test.</div>
+<div class="ask"><b class="id">C20</b> · Fix one code comment: it says resume retries are summed, but <code>resume</code> is timed once per save and only lease renewals repeat. Posted as a reply on the author's open C8 thread.</div>
+
+<div class="hl"><b>So what.</b> On a slow save you can now tell three cases apart: the old-row delete (it runs before Gym pauses), one late Gym instance (slowest is far above median), and Gym being slow overall (median is high too). Runs with prefix recovery will show a smaller <code>gym_parked_seconds</code> than before, by about the delete time. That is the fix, not a speedup.</div>
+</div></body></html>
