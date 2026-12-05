@@ -48,6 +48,9 @@ code{background:var(--surface2);padding:1.5px 5px;border-radius:5px;
 table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}
 th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
 th{background:var(--surface2)}
+.cref{margin:8px 0 0;font-size:13px}
+.cref a{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);font:12.5px ui-monospace,Menlo,monospace;margin:0 6px 6px 0}
+.cref a:hover{background:var(--surface2);text-decoration:none}
 .tip{border-bottom:1px dotted var(--dim);cursor:help;position:relative;outline:none}
 .tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:0;top:1.7em;z-index:60;
   width:max-content;max-width:min(340px,80vw);white-space:normal;background:var(--surface2);color:var(--text);
@@ -171,7 +174,7 @@ count consumed           [E0   E1']     0             E0-S0   E1'-S1            
 <li><b>Shutdown over a dead slot.</b> If an engine dies after the last refit, the end-of-job shutdown can raise on the empty slot and skip the rest of the cleanup.</li>
 <li><b>Small items.</b> One-node-per-engine checked late, a stale comment, stale docs, and a dead branch in the rollback code.</li>
 </ul>
-Also noted in the review body: a failed vLLM <code>init_communicator()</code> now sets the terminal latch too. That looks right, because NIXL setup is not safe to retry, but the PR description does not say it. <!--CREF-LINKS--></div>
+Also noted in the review body: a failed vLLM <code>init_communicator()</code> now sets the terminal latch too. That looks right, because NIXL setup is not safe to retry, but the PR description does not say it. <p class="cref">🟠 <a href="https://github.com/NVIDIA-NeMo/RL/pull/3944#discussion_r4807825629">review comment C10 — checkpoint_engine_weight_synchronizer.py:399</a> <a href="https://github.com/NVIDIA-NeMo/RL/pull/3944#discussion_r4807825557">C1 — L1_Functional_Tests_SGLang.sh:44</a> <a href="https://github.com/NVIDIA-NeMo/RL/pull/3944#discussion_r4807825565">C3 — sglang_generation.py:256</a></p><p class="sub">The review is still pending, so these links open only for its author until it is published.</p></div>
 
 </div>
 </body>
