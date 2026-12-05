@@ -90,7 +90,7 @@ svg a text{text-decoration:underline;fill:var(--accent);font:11px ui-monospace,M
   <dt>This PR</dt>
   <dd>Adds a second way to copy weights (NIXL checkpoint engines, or your own engine class) and makes restart-and-rebind part of it.</dd>
   <dt>Status</dt>
-  <dd><span class="verdict">Proposed — in review, not merged.</span> The review found no confirmed wrong-result bug and 9 smaller items. The biggest one: no CI lane runs restart recovery on real engines with NIXL.</dd>
+  <dd><span class="verdict">Proposed — in review, not merged.</span> The review found no wrong-result bug. It has 9 comments. The two medium ones: a possible hang when a sender fails mid-transfer, and no CI lane runs restart recovery on real engines with NIXL.</dd>
 </dl>
 </div>
 
@@ -164,13 +164,14 @@ count consumed           [E0   E1']     0             E0-S0   E1'-S1            
 
 <h2>What a reviewer should judge</h2>
 
-<div class="hl"><b>The design is the failure rule and the rebind, not the byte copy.</b> Three items from the review, one comment each:
+<div class="hl"><b>The design is the failure rule and the rebind, not the byte copy.</b> The review has 9 comments. Four matter most:
 <ul>
-<li><b>Proof.</b> Restart recovery on real engines with NIXL runs only in the author's manual 4-GPU job. No CI lane runs it, because CI runners have 2 GPUs. CI sees it only under mocks.</li>
-<li><b>vLLM side effect.</b> A failed <code>init_communicator()</code> now sets the terminal latch for vLLM too. Before, it could be retried.</li>
+<li><b>A hang on sender failure.</b> If a trainer sender fails mid-transfer, the SGLang receivers keep waiting with no timeout. The cleanup call and then the end-of-job shutdown queue behind them, so the job hangs with no error. Not run (no GPU). Rated medium: no wrong result, but it can burn a job to its time limit.</li>
+<li><b>Proof.</b> Restart recovery on real engines with NIXL runs only in the author's manual 4-GPU job. No CI lane runs it, because CI runners have 2 GPUs. The multi-rank (TP2) refit has no CI coverage either.</li>
 <li><b>Shutdown over a dead slot.</b> If an engine dies after the last refit, the end-of-job shutdown can raise on the empty slot and skip the rest of the cleanup.</li>
+<li><b>Small items.</b> One-node-per-engine checked late, a stale comment, stale docs, and a dead branch in the rollback code.</li>
 </ul>
-Nothing here changes a result silently. The 9 comments are checks on proof, docs and cleanup. <!--CREF-LINKS--></div>
+Also noted in the review body: a failed vLLM <code>init_communicator()</code> now sets the terminal latch too. That looks right, because NIXL setup is not safe to retry, but the PR description does not say it. <!--CREF-LINKS--></div>
 
 </div>
 </body>
