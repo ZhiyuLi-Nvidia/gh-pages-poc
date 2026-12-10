@@ -33,6 +33,9 @@ svg .ar{stroke:var(--dim);stroke-width:1.3;fill:none}
 .diff .add{color:var(--green)}.diff .del{color:var(--red)}.diff .hunk{color:var(--accent)}
 .where{border-left:4px solid var(--accent);background:var(--surface);padding:6px 12px;margin:6px 0 10px;font-size:15px}
 .warn{border:1px solid var(--orange);border-left-width:5px;background:var(--surface);border-radius:8px;padding:8px 14px;margin:18px 0}
+.cref{margin:6px 0 0;font-size:13px}
+.cref a{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface);font:12.5px ui-monospace,Menlo,monospace}
+.cref a:hover{background:var(--surface2);text-decoration:none}
 #theme-toggle{position:fixed;top:14px;right:16px;z-index:200;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:20px;padding:6px 12px;font:13px/1 ui-monospace,monospace;cursor:pointer}
 </style>
 <script>(function(){try{if(localStorage.getItem('gh-pages-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
@@ -91,7 +94,7 @@ svg .ar{stroke:var(--dim);stroke-width:1.3;fill:none}
 <p class="where"><b>Where the fix lands: RL only, two files.</b>
 <a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/nemo_rl/models/generation/generation_router.py#L281-L293"><code>generation_router.py</code></a> builds the new body, and
 <a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/tests/unit/models/generation/test_generation_router.py#L491-L501"><code>test_generation_router.py</code></a> checks it.
-<b>No Gym change:</b> Gym decides whether to retry from the <a href="https://github.com/NVIDIA-NeMo/Gym/blob/98458af5c98774cf2864b509b4cb08a48ba48e71/nemo_gym/client/openai_client.py#L73-L74">status code</a>, and its <a href="https://github.com/NVIDIA-NeMo/Gym/blob/98458af5c98774cf2864b509b4cb08a48ba48e71/nemo_gym/client/openai_client.py#L297-L309">error parser</a> already accepts both a string and an object.</p>
+<b>No Gym change:</b> Gym classifies a retry from the <a href="https://github.com/NVIDIA-NeMo/Gym/blob/98458af5c98774cf2864b509b4cb08a48ba48e71/nemo_gym/client/openai_client.py#L73-L74">status code</a> and from <a href="https://github.com/NVIDIA-NeMo/Gym/blob/98458af5c98774cf2864b509b4cb08a48ba48e71/nemo_gym/client/openai_client.py#L854-L897">error-body tokens</a>. These bodies carry none that stop a retry, and Gym's <a href="https://github.com/NVIDIA-NeMo/Gym/blob/98458af5c98774cf2864b509b4cb08a48ba48e71/nemo_gym/client/openai_client.py#L297-L309">error parser</a> accepts both a string and an object.</p>
 <pre class="diff"><span class="hunk">@@ generation_router.py L282-L293 · _on_backend_error</span>
          return web.json_response(
              {
@@ -115,8 +118,9 @@ svg .ar{stroke:var(--dim);stroke-width:1.3;fill:none}
 +                assert payload["error"]["code"] == "backend_failed"
 +                assert payload["error"]["message"].startswith("backend failed: ")
 +                assert payload["backend"] == wedged.url</span></pre>
-<p>The status logic is untouched, so the retry and fleet-health paths behave as before. The new <code>backend_failed</code> and <code>server_error</code> values match none of Gym's permanent-error codes, and the Gym check only runs on other statuses. The router tests passed in a team review run (31 passed).</p>
+<p>The status logic is untouched, so the retry and fleet-health paths behave as before. Gym also checks the body of a 500 for a context-overflow code; the new <code>backend_failed</code> and <code>server_error</code> values match no token that stops a retry, so retry behavior is unchanged. The router tests passed in a team review run (31 passed).</p>
 
-<div class="warn"><b>So what.</b> A harness behind a streaming proxy now sees "backend failed: TimeoutError" and not an opaque validation error. It still does not retry by itself, because an error inside a started stream is not retried. Two other router bodies still use a string <code>error</code> (<a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/nemo_rl/models/generation/generation_router.py#L213-L216">no healthy backend</a> and the <a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/nemo_rl/models/generation/generation_router.py#L239-L242">/v1/models probe</a>). The PR says it leaves them alone on purpose, and nothing in NeMo-RL or Gym breaks on them.</div>
+<div class="warn"><b>So what.</b> A harness behind a streaming proxy now sees "backend failed: TimeoutError" and not an opaque validation error. It still does not retry by itself, because an error inside a started stream is not retried. Two other router bodies still use a string <code>error</code> (<a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/nemo_rl/models/generation/generation_router.py#L213-L216">no healthy backend</a> and the <a href="https://github.com/NVIDIA-NeMo/RL/blob/b9cac537b0191de4394f71992574dfcf6757d401/nemo_rl/models/generation/generation_router.py#L239-L242">/v1/models probe</a>). So after this PR, status 409 carries an object on one path and a string on the other. Nothing in NeMo-RL or Gym reads the difference today. The review asks, at low severity, for one shape on every error body the router builds.
+<p class="cref">🟡 <a href="https://github.com/NVIDIA-NeMo/RL/pull/5628#discussion_r4866368863">review comment C1 — generation_router.py:284</a></p></div>
 
 </div></body></html>
